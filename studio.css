@@ -143,3 +143,15 @@ body:has(dialog[open]){overflow:hidden}
 
 .contact-shadow{display:none;position:absolute;pointer-events:none;width:25%;height:2.6%;transform:translate(-50%,-48%);background:radial-gradient(ellipse,#160e07aa,transparent 71%)}
 .jewel.rendered .contact-shadow{display:block}
+
+.ever-pay fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0;border:0;padding:0;min-width:0}
+.ever-pay label {display:grid;gap:6px;font:14px/1.5 Arial,sans-serif;min-width:0}
+.ever-pay input,.ever-pay select {box-sizing:border-box;width:100%;min-width:0;padding:8px;min-height:44px;border:1px solid #958b76;background:white;color:#262721;font-size:16px}
+.ever-pay [role=status] {white-space:pre-line;line-height:1.65;font-size:16px;margin:16px 0}
+.ever-pay small {display:block;line-height:1.5;font-size:13px}
+.ever-pay button {display:block;cursor:pointer;min-height:44px;margin:14px auto;width:100%;text-align:center;font-size:15px}
+.ever-pay button[type=submit] {background:#292c26;color:white;padding:14px;border:0;border-radius:30px}
+.ever-pay button[type=button] {background:transparent;color:inherit;text-decoration:underline;border:0}
+.ever-pay button:disabled {opacity:.55;cursor:default}
+.ever-pay [hidden] {display:none!important}
+@media(max-width:520px){.ever-pay fieldset{grid-template-columns:1fr}}

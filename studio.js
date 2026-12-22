@@ -5,8 +5,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const weights=['0.3','0.5','0.7','1.0'];
  const grades=['N–I / SI-I','GH / VS–VVS','D–F / VS–VVS'];
  const prices=[[990,1470,2940],[1650,2460,4920],[2310,3450,6900],[3300,4950,9900]];
- // Set to the calculator HTTPS origin plus /api/v1/ever/metals when enabled.
- const endpoint='';
+
+ const base='https://calculator-oofl.onrender.com';
+ const endpoint=base+'/api/v1/ever/metals';
  const keys=['18K','22K','14K','9K','platinum','silver'];
  const labels=['18K gold','22K gold','14K gold','9K gold','Platinum','Silver'];
  function rates(data){
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  let metals=rates(window.everEssential);
  const gbp=value=>'£'+value.toLocaleString('en-GB');
- let piece='ring',row=0,column=0,done=false;
+ let piece='ring',row=0,column=0;
  const model=el('model');
  const metal=el('metal'), photo=el('sample-img');
  function populateMetals(){
@@ -35,19 +36,28 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function connect(){
    if(!endpoint)return;
    const controller=new AbortController();
-   const timeout=setTimeout(()=>controller.abort(),4500);
-   el('buy').disabled=true;
+   const timeout=setTimeout(()=>controller.abort(),45000);
+
    try{
      const response=await fetch(endpoint,{cache:'no-store',signal:controller.signal});
      if(!response.ok)throw Error('Pricing unavailable');
-     metals=rates(await response.json());
+     const data=await response.json();
+     metals=rates(data);
+     if(JSON.stringify(data.weights)===JSON.stringify(weights) && JSON.stringify(data.grades)===JSON.stringify(grades)){
+       data.prices.forEach((values,i)=>values.forEach((value,j)=>{
+         prices[i][j]=value;
+         const b=el('matrix').rows[i].cells[j+1].firstChild;
+         b.textContent=gbp(value);
+         b.setAttribute('aria-label',weights[i]+' ct, '+grades[j]+', '+gbp(value));
+       }));
+     }
      populateMetals();
      update();
    }catch{
      el('rate-note').textContent='Showing saved metal prices. Confirm current rates before commissioning.';
    }finally{
      clearTimeout(timeout);
-     el('buy').disabled=false;
+
    }
  }
  prices.forEach((values,i)=>{
@@ -76,7 +86,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    showJewel(photo,loose?'loose':design);
    el('stone').textContent=weights[row]+' ct · '+grades[column]+' · '+gbp(stone);
    el('mount').textContent=loose?'Diamond only':metal.value+' '+piece+' · '+gbp(setting);
-   el('price').textContent='Total '+gbp(stone+setting);
+   el('price').textContent='Total '+gbp(Math.round((stone+setting)*120)/100)+' (includes 20%)';
  }
  document.querySelectorAll('[data-piece],[data-design]').forEach(b=>b.addEventListener('click',()=>{
    selectPiece(b.dataset.piece||designs[b.dataset.design][3],b.dataset.design);
@@ -110,7 +120,14 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  update();
  el('buy').onclick=()=>{
-   done=false;
+   const current=checkout.querySelector('form');
+   if(current.hasAttribute('aria-busy')) return checkout.showModal();
+   const form=current.cloneNode(true);
+   current.replaceWith(form);
+   form.querySelector('fieldset').disabled=false;
+   const selection={piece:piece==='loose'?'loose':design,weight:weights[row],grade:grades[column],
+     metal:keys[labels.indexOf(metal.value)],size:el('size').value,engraving:el('inscription').value.trim()};
+   everCheckout(form,base,()=>selection)();
    update();
    showJewel(el('mini'),piece==='loose'?'loose':design);
    el('review').textContent=el('piece').textContent;
@@ -118,16 +135,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      piece==='ring'?'UK size '+el('size').value:'',
      piece==='loose'?'':'Engraving: '+(el('inscription').value.trim()||'None'),
      el('price').textContent].filter(Boolean).join('\n');
-   el('message').textContent='No payment details required. No order will be sent.';
-   el('confirm').textContent='Place demo order';
    checkout.showModal();
- };
- el('confirm').onclick=()=>{
-   if(done)return checkout.close();
-   done=true;
-   el('review').textContent='Demo complete';
-   el('message').textContent='Thank you for exploring EVER. No payment was taken or order placed.';
-   el('confirm').textContent='Continue exploring';
+   checkout.scrollTop=0;
  };
 
  // Tie movement to actual scroll distance. Leave native touch scrolling intact.
